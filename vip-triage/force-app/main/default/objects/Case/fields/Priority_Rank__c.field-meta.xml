@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Priority_Rank__c</fullName>
+    <formula>CASE(Priority_Tier__c, "A1", 1, "A2", 2, "B1", 3, "B2", 4, "B3", 5, "B4", 6, "B5", 7, "B6", 8, 99)</formula>
+    <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+    <description>Numeric sort key. Picklists sort alphabetically and break at two digits.</description>
+    <label>Priority Rank</label>
+    <precision>2</precision>
+    <scale>0</scale>
+    <type>Number</type>
+</CustomField>

@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>VIP_Hold__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Set on creation for VIP cases, cleared on accept.</description>
+    <label>VIP Hold</label>
+    <type>Checkbox</type>
+</CustomField>

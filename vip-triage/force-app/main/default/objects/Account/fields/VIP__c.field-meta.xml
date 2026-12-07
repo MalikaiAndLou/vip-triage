@@ -1,0 +1,9 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>VIP__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Set by hand on parent companies only. Children inherit through VIP_Inherited__c.</description>
+    <label>VIP</label>
+    <trackHistory>true</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

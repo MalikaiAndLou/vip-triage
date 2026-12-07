@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>VIP_Effective__c</fullName>
+    <formula>OR(VIP__c, VIP_Inherited__c)</formula>
+    <formulaTreatBlanksAs>BlankAsBlank</formulaTreatBlanksAs>
+    <description>What routing reads. Either own flag or inherited.</description>
+    <label>VIP (Effective)</label>
+    <type>Checkbox</type>
+</CustomField>
