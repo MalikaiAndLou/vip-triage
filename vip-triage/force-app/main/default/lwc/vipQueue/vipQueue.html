@@ -1,0 +1,45 @@
+<template>
+    <article class="wrap">
+        <header class="bar">
+            <h2>VIP Concierge Queue</h2>
+            <div class="tools">
+                <template if:true={count}>
+                    <span class="count">{count} waiting</span>
+                </template>
+                <lightning-button-icon icon-name="utility:refresh" alternative-text="Refresh" title="Refresh"
+                    onclick={load}></lightning-button-icon>
+            </div>
+        </header>
+
+        <template if:true={loading}>
+            <lightning-spinner alternative-text="Loading" size="small"></lightning-spinner>
+        </template>
+
+        <template if:true={empty}>
+            <p class="empty">No VIP cases waiting.</p>
+        </template>
+
+        <ul class="list">
+            <template for:each={rows} for:item="r">
+                <li key={r.id} class="row">
+                    <div class="main">
+                        <span class={r.tierClass}>{r.tier}</span>
+                        <div class="text">
+                            <a href="#" data-id={r.id} onclick={openCase}>{r.caseNumber}</a>
+                            <p class="subject">{r.subject}</p>
+                            <p class="acct">{r.accountName}</p>
+                        </div>
+                    </div>
+                    <div class="acts">
+                        <button class="btn primary" data-id={r.id} onclick={handleAccept}>Accept</button>
+                        <button class="btn" data-id={r.id} onclick={handleEscalate}>Escalate</button>
+                    </div>
+                </li>
+            </template>
+        </ul>
+
+        <template if:true={error}>
+            <p class="err">{error}</p>
+        </template>
+    </article>
+</template>
