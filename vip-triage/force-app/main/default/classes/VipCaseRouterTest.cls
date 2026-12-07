@@ -27,6 +27,15 @@ private class VipCaseRouterTest {
         System.assertNotEquals(null, r.VIP_Source_Account__c);
     }
 
+    @IsTest static void sourceIsTheVipRootNotTheChild() {
+        Account root = [SELECT Id FROM Account WHERE Name = 'VIP Parent' LIMIT 1];
+        Test.startTest();
+        Case c = caseFor('VIP Grandchild');
+        insert c;
+        Test.stopTest();
+        System.assertEquals(root.Id, [SELECT VIP_Source_Account__c FROM Case WHERE Id = :c.Id].VIP_Source_Account__c);
+    }
+
     @IsTest static void grandchildInheritsThroughChain() {
         Test.startTest();
         Case c = caseFor('VIP Grandchild');
@@ -35,14 +44,44 @@ private class VipCaseRouterTest {
         System.assertEquals('A1', [SELECT Priority_Tier__c FROM Case WHERE Id = :c.Id].Priority_Tier__c);
     }
 
-    @IsTest static void standardAccountIsUntouched() {
+    @IsTest static void standardCaseGoesToStandardQueue() {
         Test.startTest();
         Case c = caseFor('Standard Co');
         insert c;
         Test.stopTest();
-        Case r = [SELECT Priority_Tier__c, VIP_Hold__c FROM Case WHERE Id = :c.Id];
-        System.assertEquals(null, r.Priority_Tier__c);
+        Case r = [SELECT Priority_Tier__c, Priority_Rank__c, VIP_Hold__c, OwnerId, VIP_Source_Account__c FROM Case WHERE Id = :c.Id];
+        System.assertEquals('B6', r.Priority_Tier__c);
+        System.assertEquals(8, r.Priority_Rank__c);
         System.assertEquals(false, r.VIP_Hold__c);
+        System.assertNotEquals(null, r.OwnerId);
+        System.assertEquals(null, r.VIP_Source_Account__c);
+    }
+
+    @IsTest static void breakdownOnVipRanksFirst() {
+        Account p = [SELECT Id FROM Account WHERE Name = 'VIP Parent' LIMIT 1];
+        p.Breakdown__c = true;
+        update p;
+        Test.startTest();
+        Case c = caseFor('VIP Child');
+        insert c;
+        Test.stopTest();
+        Case r = [SELECT Priority_Rank__c, Breakdown__c, Priority_Tier__c FROM Case WHERE Id = :c.Id];
+        System.assertEquals(true, r.Breakdown__c);
+        System.assertEquals(0, r.Priority_Rank__c);
+        System.assertEquals('A1', r.Priority_Tier__c);
+    }
+
+    @IsTest static void breakdownOnStandardRanksAheadOfA1() {
+        Account s = [SELECT Id FROM Account WHERE Name = 'Standard Co' LIMIT 1];
+        s.Breakdown__c = true;
+        update s;
+        Test.startTest();
+        Case c = caseFor('Standard Co');
+        insert c;
+        Test.stopTest();
+        Case r = [SELECT Priority_Rank__c, Breakdown__c, Priority_Tier__c FROM Case WHERE Id = :c.Id];
+        System.assertEquals(0, r.Priority_Rank__c);
+        System.assertEquals('B6', r.Priority_Tier__c);
     }
 
     @IsTest static void manualTierIsPreserved() {
@@ -51,7 +90,39 @@ private class VipCaseRouterTest {
         c.Priority_Tier__c = 'B2';
         insert c;
         Test.stopTest();
-        System.assertEquals('B2', [SELECT Priority_Tier__c FROM Case WHERE Id = :c.Id].Priority_Tier__c);
+        Case r = [SELECT Priority_Tier__c, VIP_Hold__c, VIP_Source_Account__c FROM Case WHERE Id = :c.Id];
+        System.assertEquals('B2', r.Priority_Tier__c);
+        System.assertEquals(true, r.VIP_Hold__c);
+        System.assertNotEquals(null, r.VIP_Source_Account__c);
+    }
+
+    @IsTest static void manualTierSurvivesSiblingInSameDml() {
+        Account a = [SELECT Id FROM Account WHERE Name = 'VIP Child' LIMIT 1];
+        Test.startTest();
+        insert new List<Case>{
+            new Case(Subject = 'manual', AccountId = a.Id, Priority_Tier__c = 'B2'),
+            new Case(Subject = 'auto', AccountId = a.Id)
+        };
+        Test.stopTest();
+        Case m = [SELECT Priority_Tier__c, VIP_Hold__c FROM Case WHERE Subject = 'manual'];
+        System.assertEquals('B2', m.Priority_Tier__c);
+        System.assertEquals('A1', [SELECT Priority_Tier__c FROM Case WHERE Subject = 'auto'].Priority_Tier__c);
+    }
+
+    @IsTest static void breakdownOnAncestorReachesStandardChild() {
+        Account p = new Account(Name = 'Std Parent');
+        insert p;
+        Account ch = new Account(Name = 'Std Child', ParentId = p.Id);
+        insert ch;
+        p.Breakdown__c = true;
+        update p;
+        Test.startTest();
+        Case c = new Case(Subject = 'std child', AccountId = ch.Id);
+        insert c;
+        Test.stopTest();
+        Case r = [SELECT Priority_Rank__c, Breakdown__c, Priority_Tier__c FROM Case WHERE Id = :c.Id];
+        System.assertEquals(0, r.Priority_Rank__c);
+        System.assertEquals('B6', r.Priority_Tier__c);
     }
 
     @IsTest static void bulkTwoHundred() {
@@ -91,3 +162,4 @@ private class VipCaseRouterTest {
         System.assertEquals(false, [SELECT VIP_Effective__c FROM Account WHERE Id = :c.Id].VIP_Effective__c);
     }
 }
+
