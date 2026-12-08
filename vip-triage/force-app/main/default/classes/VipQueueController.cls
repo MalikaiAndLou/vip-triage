@@ -9,10 +9,20 @@ public with sharing class VipQueueController {
         @AuraEnabled public DateTime created;
     }
 
+    public class QueueOption {
+        @AuraEnabled public String label;
+        @AuraEnabled public String value;
+    }
+
     @AuraEnabled(cacheable=true)
     public static List<Row> getQueue() {
+        return getQueueFor('VIP_Concierge');
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static List<Row> getQueueFor(String queueName) {
         List<Row> out = new List<Row>();
-        Id qId = queueId('VIP_Concierge');
+        Id qId = queueId(queueName);
         if (qId == null) return out;
 
         List<Case> rows = [
@@ -38,6 +48,24 @@ public with sharing class VipQueueController {
         return out;
     }
 
+    @AuraEnabled(cacheable=true)
+    public static List<QueueOption> getQueueOptions() {
+        Map<String, String> labels = new Map<String, String>{
+            'VIP_Concierge' => 'VIP Concierge',
+            'VIP_Supervisor' => 'VIP Supervisor',
+            'Standard_Tier1' => 'Standard Tier 1',
+            'Standard_Tier2' => 'Standard Tier 2'
+        };
+        List<QueueOption> out = new List<QueueOption>();
+        for (Group g : [SELECT Id, DeveloperName FROM Group WHERE DeveloperName IN :labels.keySet() AND Type = 'Queue']) {
+            QueueOption o = new QueueOption();
+            o.value = g.DeveloperName;
+            o.label = labels.get(g.DeveloperName);
+            out.add(o);
+        }
+        return out;
+    }
+
     @AuraEnabled
     public static void accept(Id caseId) {
         Database.update(new Case(Id = caseId, OwnerId = UserInfo.getUserId(), VIP_Hold__c = false),
@@ -46,8 +74,12 @@ public with sharing class VipQueueController {
 
     @AuraEnabled
     public static void escalate(Id caseId) {
-        Id qId = queueId('VIP_Supervisor');
-        if (qId == null) throw new AuraHandledException('Supervisor queue not found.');
+        Case c = [SELECT Priority_Tier__c FROM Case WHERE Id = :caseId];
+        String target = c.Priority_Tier__c != null && c.Priority_Tier__c.startsWith('A')
+            ? 'VIP_Supervisor'
+            : 'Standard_Tier2';
+        Id qId = queueId(target);
+        if (qId == null) throw new AuraHandledException('Queue not found: ' + target);
         Database.update(new Case(Id = caseId, OwnerId = qId), AccessLevel.SYSTEM_MODE);
     }
 
@@ -63,4 +95,3 @@ public with sharing class VipQueueController {
         return q.isEmpty() ? null : q[0].Id;
     }
 }
-

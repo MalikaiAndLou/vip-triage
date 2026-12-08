@@ -1,7 +1,13 @@
 <template>
     <article class="wrap">
+        <div class="tabs">
+            <template for:each={queues} for:item="q">
+                <button key={q.value} class={q.className} data-queue={q.value} onclick={selectQueue}>{q.label}</button>
+            </template>
+        </div>
+
         <header class="bar">
-            <h2>VIP Concierge Queue</h2>
+            <h2>{title}</h2>
             <div class="tools">
                 <template if:true={count}>
                     <span class="count">{count} waiting</span>
@@ -16,13 +22,16 @@
         </template>
 
         <template if:true={empty}>
-            <p class="empty">No VIP cases waiting.</p>
+            <p class="empty">{emptyText}</p>
         </template>
 
         <ul class="list">
             <template for:each={rows} for:item="r">
                 <li key={r.id} class="row">
                     <div class="main">
+                        <template if:true={r.isBreakdown}>
+                            <span class="bd">Breakdown</span>
+                        </template>
                         <span class={r.tierClass}>{r.tier}</span>
                         <div class="text">
                             <a href="#" data-id={r.id} onclick={openCase}>{r.caseNumber}</a>
