@@ -1,59 +1,104 @@
-# Session 2026-12-07 - VIP triage, CLI field-deploy incident
+# $h = @'
 
-## Goal
-Demo-able VIP triage build on the viprouting Developer Edition org, for a Technical Architect application.
+# \# 0009 - Demo seed: shape, order, and why
 
-## State right now
-Org is deliberately EMPTY of project metadata. All 7 custom fields, 5 Apex classes, 2 triggers, the vipQueue LWC and 3 permission sets were deleted from the org and restored to disk from git. Queues are intact and must not be touched: VIP_Concierge, VIP_Supervisor, Standard_Tier1, Standard_Tier2.
-Source is complete on disk. Before the deletion the full source deployed clean, 22 of 22 components, 11 of 11 tests passing. Latest commit a7a016d on main. Repo MalikaiAndLou/vip-triage, private.
-Org: daniel.cadwell+vip.3a20976b5582@agentforce.com, alias viprouting, id 00DgL00000l7xczUAA.
-Working dir: C:\Users\dcadw\projects\Demos in Development\vip-triage\vip-triage. Project is nested one level below the repo root; do not fix that mid-build.
+# 
 
-## Root cause, proven
-Custom fields deployed through the sf CLI are created in FieldDefinition and visible in Setup, but never appear in the object describe, SOQL or the Apex compiler. Deploys report Created and tests pass against them, then everything breaks afterwards.
-Ruled out: field names, object (Account and Contact), org (identical on the demo org), API version (62.0 against a 68.0 org), permissions (System Administrator), edit-and-save in Setup.
-What works: a field created by hand in Setup is queryable immediately. The schema service is healthy; the CLI CustomField deploy path is broken on this org.
+# \## What this is
 
-## Decisions, do not re-argue
-1. Create all 7 fields by hand in Setup. Never deploy CustomField again on this org.
-2. Keep the field meta files in source as documentation, but exclude CustomField from deploy commands.
-3. Deploy code with an explicit metadata list: ApexClass, ApexTrigger, LightningComponentBundle, PermissionSet, Queue.
-4. Verify every field with a direct SOQL select. Never trust FieldDefinition or a deploy success.
-5. Trigger names are object-first: AccountVipCascade, CaseVipRouting. Class names are VipCascade, VipCaseRouter, VipQueueController plus two test classes.
-6. VIP_Inherited__c is a stored checkbox stamped by a re-entrancy-guarded breadth-first trigger, not a formula. VIP_Effective__c is the formula OR(VIP__c, VIP_Inherited__c).
-7. SYSTEM_MODE everywhere; FLS is a logged gap, not a bug to fix now.
+# seed-demo.apex builds the demo dataset for vip-triage. It is anonymous Apex, run with sf apex run --file. It wipes Cases and Accounts first, so it is rerunnable.
 
-## Field definitions to recreate by hand
-Account, in this order:
-- VIP__c, Checkbox, label VIP, default unchecked, Track field history ON
-- VIP_Inherited__c, Checkbox, label VIP (Inherited), default unchecked
-- VIP_Effective__c, Formula, label VIP (Effective), return type Checkbox, formula OR(VIP__c, VIP_Inherited__c)
-Case, in this order:
-- Priority_Tier__c, Picklist restricted, label Priority Tier, values A1 A2 B1 B2 B3 B4 B5 B6
-- Priority_Rank__c, Formula, label Priority Rank, return type Number, precision 2 scale 0, formula CASE(Priority_Tier__c, "A1", 1, "A2", 2, "B1", 3, "B2", 4, "B3", 5, "B4", 6, "B5", 7, "B6", 8, 99)
-- VIP_Hold__c, Checkbox, label VIP Hold, default unchecked
-- VIP_Source_Account__c, Lookup to Account, label VIP Source Account, relationship name VIP_Cases, delete constraint SetNull
+# 
 
-## Next exact step
-Create the three Account fields above in Setup, then verify:
-sf data query -o viprouting -q "SELECT Id, VIP__c, VIP_Inherited__c, VIP_Effective__c FROM Account LIMIT 1"
-Then the four Case fields, then verify the same way. Only then deploy the code.
+# \## Shape
 
-## Deploy command to use when fields exist
-sf project deploy start -o viprouting --metadata "ApexClass:VipCascade,ApexClass:VipCaseRouter,ApexClass:VipCaseRouterTest,ApexClass:VipQueueController,ApexClass:VipQueueControllerTest,ApexTrigger:AccountVipCascade,ApexTrigger:CaseVipRouting,LightningComponentBundle:vipQueue,PermissionSet:VIP_Coordinator,PermissionSet:VIP_Specialist,PermissionSet:VIP_Supervisor" --wait 30 --test-level RunLocalTests --json
+# \- 400 standard accounts, Standard Co 1..400
 
-## Do not
-- Do not deploy CustomField on this org.
-- Do not put angle brackets in PowerShell text.
-- Do not paste two commands on one line; they glue together.
-- Do not close a here-string with anything except '@ at column one.
-- Do not assume a delete batch is atomic: rollbackOnError means one failure rolls back all successes, so delete in small batches that will fully succeed.
-- Do not delete a formula field before its source fields.
-- Do not trust FieldDefinition for existence.
-- Do not use NULLS LAST in Apex SOQL.
+# \- 3 VIP roots: BDIAIT (breakdown true at insert), Meridian Freight, Halcyon Health
 
-## Cleanup owed at the end
-Remove the three probe fields still in the org: ZZ_Probe__c and ZZ62_Probe__c on Account, ZZ_UI_Probe__c on Account, ZZ_Probe__c on Contact. Their files are untracked or in the source tree.
+# \- 3 divisions under each root (9 total), 3 sites under each division (27 total)
 
-## Still to build after the rebuild
-Demo data, queue list views sorted on Priority_Rank__c, service console app, vipQueue on the home page, case layout, end-to-end walkthrough, screenshots, deck, demo script.
+# \- VIP\_\_c flipped on the roots only after the whole tree exists
+
+# \- Breakdown\_\_c set on Standard Co 1
+
+# \- Cases: 3 on the roots, 9 on divisions, 9 on sites, 60 on standards, then 12 of the standard cases given B1..B6 in rotation
+
+# \- Totals: 439 accounts, 81 cases, 14 at rank 0, 21 at A1
+
+# 
+
+# \## Why 14 at rank 0
+
+# Breakdown inherits down the hierarchy, so the flag on BDIAIT puts its whole subtree at rank 0: root, 3 divisions, 9 sites, plus Standard Co 1. Thirteen of the fourteen are VIP cases and one is standard. That is the demo point - the standard one sits above every VIP case.
+
+# 
+
+# \## Order rules
+
+# \- Children before the VIP flag. The cascade walks descendants, so they have to exist before the walk runs.
+
+# \- Breakdown before cases. The router reads breakdown from the account or any ancestor, so setting it later only affects cases created afterwards.
+
+# \- Standard accounts, then the tree, then cases. Nothing depends on the order between those three, it just keeps the counters readable.
+
+# 
+
+# \## Chunking
+
+# Account inserts chunk at 100 rows, case inserts at 50. The transaction ceilings are 150 DML statements, 10,000 DML rows and 100 SOQL. A flat 439-row insert fits, but flat case inserts do not once the router ancestry walk is stacked on top.
+
+# 
+
+# \## Two defects found while writing this
+
+# 1\. Manual tier clobbered. The router collected account ids only from null-tier cases, then rewrote every case on those accounts. A hand-set tier survived only when its case ran in a separate transaction. Fixed by collecting all account ids and assigning the tier only when null. Covered by manualTierSurvivesSiblingInSameDml.
+
+# 2\. Breakdown did not inherit. The router read Breakdown\_\_c from the case's own account only, so a breakdown on a VIP root never reached a child. Fixed by folding the breakdown flag into the existing ancestor walk. Covered by breakdownOnVipRanksFirst and breakdownOnAncestorReachesStandardChild.
+
+# 
+
+# \## Tiering model
+
+# \- A tier: VIP-effective accounts, direct or inherited. Router stamps A1, VIP\_Hold true, VIP\_Source\_Account\_\_c = the VIP root.
+
+# \- B tier: everything else. Router stamps B6, Standard\_Tier1, no hold, source null.
+
+# \- Breakdown outranks everything. Priority\_Rank\_\_c is IF(Breakdown\_\_c, 0, CASE(...)), so a B account in breakdown sits ahead of an A1.
+
+# 
+
+# \## Known gaps
+
+# \- Clearing Breakdown\_\_c does not re-stamp existing cases, only new ones.
+
+# \- Priority\_Rank\_\_c is a formula. Queue list views must sort it ascending for rank 0 to lead.
+
+# \- Router ancestry and cascade both cap at 10 levels.
+
+# \- Breakdown on a root buries a single-incident story under a whole subtree. Moving the flag down to one division drops rank 0 from 14 to 4.
+
+# 
+
+# \## Failure modes hit
+
+# \- SELECT Id only, then reading a.Name. Always select the fields you read.
+
+# 
+
+# \## Rerun
+
+# Anonymous Apex is one transaction. Any error rolls back every insert, so a failed run leaves the org untouched. Wipe-then-build means a rerun is safe but reshuffles ids.
+
+# 
+
+# \## Verification
+
+# The run prints accounts=, cases=, rank0= and vipcases=. Expected 439, 81, 14, 21.
+
+# '@
+
+# $h | Set-Content -Path "..\\journal\\0009-seed-demo-shape.md" -Encoding ascii
+
+# Get-Content "..\\journal\\0009-seed-demo-shape.md" -TotalCount 6
+

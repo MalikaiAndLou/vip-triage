@@ -2,9 +2,6 @@
 private class VipQueueControllerTest {
     @TestSetup
     static void setup() {
-        PermissionSet ps = [SELECT Id FROM PermissionSet WHERE Name = 'VIP_Specialist'];
-        insert new PermissionSetAssignment(AssigneeId = UserInfo.getUserId(), PermissionSetId = ps.Id);
-
         Account vip = new Account(Name = 'VIP Co', VIP__c = true);
         insert vip;
         insert new List<Case>{
@@ -47,5 +44,13 @@ private class VipQueueControllerTest {
         Test.stopTest();
         Id owner = [SELECT OwnerId FROM Case WHERE Id = :caseId].OwnerId;
         System.assertEquals('Standard_Tier1', [SELECT DeveloperName FROM Group WHERE Id = :owner].DeveloperName);
+    }
+
+    @IsTest static void worksWithSpecialistPermissionSet() {
+        Test.startTest();
+        PermissionSet ps = [SELECT Id FROM PermissionSet WHERE Name = 'VIP_Specialist'];
+        insert new PermissionSetAssignment(AssigneeId = UserInfo.getUserId(), PermissionSetId = ps.Id);
+        Test.stopTest();
+        System.assertEquals(2, VipQueueController.getQueue().size());
     }
 }

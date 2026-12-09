@@ -1,13 +1,33 @@
 delete [SELECT Id FROM Case];
 delete [SELECT Id FROM Account];
 
+List<Id> stdIds = new List<Id>();
+List<String> stdNames = new List<String>();
 List<Account> buf = new List<Account>();
-for (Integer i = 1; i <= 400; i++) {
-    buf.add(new Account(Name = 'Standard Co ' + i, Industry = 'Retail'));
-    if (buf.size() == 100) { insert buf; buf.clear(); }
+
+Account contoso = new Account(Name = 'Contoso Retail', Industry = 'Retail');
+insert contoso;
+stdIds.add(contoso.Id);
+stdNames.add(contoso.Name);
+
+List<String> n1 = new List<String>{ 'Harbor', 'Cedar', 'Summit', 'Ironwood', 'Blue Ridge', 'Lakeside', 'Granite', 'Willow', 'Copper', 'Northgate', 'Pinehurst', 'Redstone', 'Silverline', 'Brookside', 'Fairview', 'Stonebridge', 'Marlin', 'Alder', 'Kestrel', 'Highpoint' };
+List<String> n2 = new List<String>{ 'Logistics', 'Dental', 'Roofing', 'Medical', 'Supply', 'Freight', 'Foods', 'Electric', 'Plumbing', 'Interiors', 'Print', 'Pharmacy', 'Landscaping', 'Machine', 'Staffing', 'Textiles', 'Optics', 'Wellness', 'Auto', 'Marine' };
+
+for (String x : n1) {
+    for (String y : n2) {
+        buf.add(new Account(Name = x + ' ' + y));
+        if (buf.size() == 100) {
+            insert buf;
+            for (Account a : buf) { stdIds.add(a.Id); stdNames.add(a.Name); }
+            buf.clear();
+        }
+    }
 }
-if (!buf.isEmpty()) insert buf;
-buf.clear();
+if (!buf.isEmpty()) {
+    insert buf;
+    for (Account a : buf) { stdIds.add(a.Id); stdNames.add(a.Name); }
+    buf.clear();
+}
 
 List<String> rootNames = new List<String>{ 'BDIAIT', 'Meridian Freight', 'Halcyon Health' };
 List<Account> roots = new List<Account>();
@@ -29,7 +49,7 @@ insert grandkids;
 for (Account r : roots) r.VIP__c = true;
 update roots;
 
-Account stdBreak = [SELECT Id FROM Account WHERE Name = 'Standard Co 1' LIMIT 1];
+Account stdBreak = [SELECT Id FROM Account WHERE Name = 'Contoso Retail' LIMIT 1];
 stdBreak.Breakdown__c = true;
 update stdBreak;
 
@@ -44,21 +64,37 @@ for (Integer i = 0; i < 9; i++) {
 insert cb;
 cb.clear();
 
-List<Account> stds = [SELECT Id, Name FROM Account WHERE Name LIKE 'Standard Co %' ORDER BY Name LIMIT 60];
-for (Account a : stds) {
-    cb.add(new Case(AccountId = a.Id, Subject = 'Request - ' + a.Name, Priority = 'Medium', Status = 'New'));
-    if (cb.size() == 50) { insert cb; cb.clear(); }
-}
-if (!cb.isEmpty()) insert cb;
+List<Id> stdCaseIds = new List<Id>();
+Case first = new Case(AccountId = contoso.Id, Subject = 'Outage - Contoso Retail', Priority = 'High', Status = 'New');
+insert first;
+stdCaseIds.add(first.Id);
 
-List<Case> stdCases = [SELECT Id FROM Case WHERE Account.Name LIKE 'Standard Co %' ORDER BY CreatedDate LIMIT 12];
-List<String> bands = new List<String>{ 'B1', 'B2', 'B3', 'B4', 'B5', 'B6' };
-for (Integer i = 0; i < stdCases.size(); i++) {
-    stdCases[i].Priority_Tier__c = bands[Math.mod(i, 6)];
+Integer made = 1;
+for (Integer i = 1; i < stdIds.size(); i++) {
+    if (made >= 60) break;
+    cb.add(new Case(AccountId = stdIds[i], Subject = 'Request - ' + stdNames[i], Priority = 'Medium', Status = 'New'));
+    made++;
+    if (cb.size() == 50) {
+        insert cb;
+        for (Case c : cb) stdCaseIds.add(c.Id);
+        cb.clear();
+    }
 }
-update stdCases;
+if (!cb.isEmpty()) {
+    insert cb;
+    for (Case c : cb) stdCaseIds.add(c.Id);
+    cb.clear();
+}
+
+List<String> bands = new List<String>{ 'B1', 'B2', 'B3', 'B4', 'B5', 'B6' };
+List<Case> tune = new List<Case>();
+for (Integer i = 1; i <= 12; i++) {
+    tune.add(new Case(Id = stdCaseIds[i], Priority_Tier__c = bands[Math.mod(i, 6)]));
+}
+update tune;
 
 System.debug('accounts=' + [SELECT COUNT() FROM Account] + ' cases=' + [SELECT COUNT() FROM Case]);
 System.debug('rank0=' + [SELECT COUNT() FROM Case WHERE Priority_Rank__c = 0]);
 System.debug('vipcases=' + [SELECT COUNT() FROM Case WHERE Priority_Tier__c = 'A1']);
+
 
