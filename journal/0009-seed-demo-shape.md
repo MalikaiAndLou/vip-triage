@@ -6,15 +6,15 @@ seed-demo.apex builds the demo dataset for vip-triage. It is anonymous Apex, run
 ## Shape
 - 401 standard accounts: 400 from two name pools (20 prefixes x 20 suffixes) plus Contoso Retail
 - Standard cases are selected by collected id, not a Name filter, because the pooled names follow no pattern
-- 3 VIP roots: BDIAIT (breakdown true at insert), Meridian Freight, Halcyon Health
+- 3 VIP roots: BDIAIT, Meridian Freight, Halcyon Health
 - 3 divisions under each root (9 total), 3 sites under each division (27 total)
 - VIP__c flipped on the roots only after the whole tree exists
-- Breakdown__c set on Contoso Retail, not on a pooled standard
+- Breakdown__c set on BDIAIT Div 1 after the tree exists, and on Contoso Retail at insert
 - Cases: 3 on the roots, 9 on divisions, 9 on sites, 60 on standards, then 12 of the standard cases given B1..B6 in rotation
-- Totals: 440 accounts, 81 cases, 14 at rank 0, 21 at A1
+- Totals: 440 accounts, 81 cases, 5 at rank 0, 21 at A1
 
-## Why 14 at rank 0
-Breakdown inherits down the hierarchy, so the flag on BDIAIT puts its whole subtree at rank 0: root, 3 divisions, 9 sites, plus Contoso Retail. Thirteen of the fourteen are VIP cases and one is standard. That is the demo point - the standard one sits above every VIP case.
+## Why 5 at rank 0
+Breakdown inherits down the hierarchy, so the flag on BDIAIT Div 1 puts that division and its 3 sites at rank 0, and Contoso Retail is there on its own flag. That is five at rank 0: four VIP and one standard. The root and the Div 2 and Div 3 branches stay A1 by inheritance, so rank 0 reads as one incident rather than a subtree outage, and the standard case still sits above every VIP case - the demo point.
 
 ## Order rules
 - Children before the VIP flag. The cascade walks descendants, so they have to exist before the walk runs.
@@ -37,7 +37,7 @@ Account inserts chunk at 100 rows, case inserts at 50. The transaction ceilings 
 - Clearing Breakdown__c does not re-stamp existing cases, only new ones.
 - Priority_Rank__c is a formula. Queue list views must sort it ascending for rank 0 to lead.
 - Router ancestry and cascade both cap at 10 levels.
-- Breakdown on a root buries a single-incident story under a whole subtree. Moving the flag down to one division drops rank 0 from 14 to 5, or to 4 if the standard breakdown case is dropped as well. Open decision as of 2026-12-10.
+- Breakdown on a root buries a single-incident story under a whole subtree. Moving the flag down to one division drops rank 0 from 14 to 5, or to 4 if the standard breakdown case is dropped as well. Taken 2026-12-10: flag moved to BDIAIT Div 1, Contoso kept.
 
 ## Failure modes hit
 - SELECT Id only, then reading a.Name. Always select the fields you read.
@@ -46,7 +46,7 @@ Account inserts chunk at 100 rows, case inserts at 50. The transaction ceilings 
 Anonymous Apex is one transaction. Any error rolls back every insert, so a failed run leaves the org untouched. Wipe-then-build means a rerun is safe but reshuffles ids.
 
 ## Verification
-The run prints accounts=, cases=, rank0= and vipcases=. Expected 440, 81, 14, 21.
+The run prints accounts=, cases=, rank0= and vipcases=. Expected 440, 81, 5, 21.
 
 ## Amended 2026-12-10
 Naming, account total and verification figure updated to match 0011. File rewritten clean after a PowerShell here-string wrapper was saved into it by mistake. The 14-to-4 figure in Known gaps corrected to 5 with the conditional.

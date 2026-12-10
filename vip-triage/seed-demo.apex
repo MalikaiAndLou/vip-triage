@@ -31,7 +31,7 @@ if (!buf.isEmpty()) {
 
 List<String> rootNames = new List<String>{ 'BDIAIT', 'Meridian Freight', 'Halcyon Health' };
 List<Account> roots = new List<Account>();
-for (String n : rootNames) roots.add(new Account(Name = n, Industry = 'Finance', Breakdown__c = (n == 'BDIAIT')));
+for (String n : rootNames) roots.add(new Account(Name = n, Industry = 'Finance'));
 insert roots;
 
 List<Account> kids = new List<Account>();
@@ -45,6 +45,10 @@ for (Account k : kids) {
     for (Integer g = 1; g <= 3; g++) grandkids.add(new Account(Name = k.Name + ' Site ' + g, ParentId = k.Id));
 }
 insert grandkids;
+
+Account divOne = [SELECT Id FROM Account WHERE Name = 'BDIAIT Div 1' LIMIT 1];
+divOne.Breakdown__c = true;
+update divOne;
 
 for (Account r : roots) r.VIP__c = true;
 update roots;
