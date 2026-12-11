@@ -1,3 +1,20 @@
 ﻿**/.sf/
 **/.sfdx/
 node_modules/
+
+# ad scratch
+vip-triage/demo/shots/cut/
+vip-triage/demo/shots/v45/
+vip-triage/demo/shots/*-check.png
+vip-triage/demo/shots/v45-check.png
+vip-triage/demo/shots/v45-card.png
+vip-triage/demo/shots/chk*.png
+vip-triage/demo/shots/f??.png
+vip-triage/demo/shots/plate6.png
+vip-triage/demo/shots/ov1.txt
+vip-triage/demo/shots/overlay-*.png
+vip-triage/demo/shots/overlay-test.mp4
+vip-triage/demo/shots/card-check.png
+vip-triage/demo/shots/Back to Six - final*.mp4
+vip-triage/demo/shots/Back to Six - cut.mp4
+vip-triage/demo/shots/Back to Six - v45.mp4
